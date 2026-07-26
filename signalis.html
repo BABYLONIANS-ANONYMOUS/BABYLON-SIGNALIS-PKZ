@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BABYLON: Signalis — Calendar / PKZ Tool</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="window">
+    <div class="title-bar">
+      <span class="x-close-spacer" aria-hidden="true"></span>
+      <span class="title-text">BABYLON: Signalis — Calendar &amp; Personenkennzahl Utility</span>
+      <span class="x-close" aria-hidden="true">x</span>
+    </div>
+
+    <div class="tab-strip" role="tablist">
+      <button class="tab active" data-tab="info" role="tab">Info</button>
+      <button class="tab" data-tab="convert" role="tab">Convert</button>
+      <button class="tab" data-tab="age" role="tab">Age</button>
+      <button class="tab" data-tab="arith" role="tab">Arithmetic</button>
+      <button class="tab" data-tab="pkz-gen" role="tab">PKZ Generate</button>
+    </div>
+
+    <!-- ============= INFO ============= -->
+    <section id="tab-info" class="tab-content active" role="tabpanel">
+      <h2>About this tool</h2>
+      <p>
+        A date and identity utility for the BABYLON: Signalis RP server. It converts
+        between the five original calendars from the game, plus three homebrew calendars,
+        and generates Personenkennzahl numbers in the same format that appears on
+        in-game documents and medical records.
+      </p>
+
+      <h2>The eight calendars</h2>
+      <p>
+        Each colony keeps its own time, anchored to its own rotation, orbit, or
+        atmospheric rhythm. The tool accepts any of them as input and shows every
+        equivalent.
+      </p>
+      <ul class="info-list">
+        <li><strong>Vineta</strong> (Earth) — Gregorian YY/MM/DD. The standard.</li>
+        <li><strong>Rotfront</strong> (Europa) — season &middot; period &middot; cycle, written <code>S.Pc</code>.</li>
+        <li><strong>Leng</strong> (Eris) — year &middot; period &middot; hex cycle, written <code>YY-PP-C</code>.</li>
+        <li><strong>Heimat</strong> (Titan) — same architecture as Leng, prefixed <code>h:</code>.</li>
+        <li><strong>Kitezh</strong> (Mars) — sol-based YY/MM/DD, prefixed <code>k:</code>.</li>
+        <li><strong>Buyan</strong> (Venus) — orbit &middot; block &middot; circuit, written <code>OO-B.C</code>.</li>
+        <li><strong>Svarog</strong> (Mercury) — solar day &middot; rotation (a&ndash;c) &middot; shift, prefixed <code>s:</code>.</li>
+        <li><strong>Penrose-512 mission cycles</strong> — accepts a bare integer (e.g. <code>3000</code>).</li>
+      </ul>
+
+      <h2>What is a PKZ?</h2>
+      <p>
+        Personenkennzahl ("personal identification number") is the identity format
+        used throughout the setting. It encodes a person's name initials, birth
+        planet, and birthdate in a single string like <code>YNGARN-L-5921D</code>.
+        The format is <code>LNMFNM-P-DDDDDD</code>:
+      </p>
+      <ul class="info-list">
+        <li><strong>LNMFNM</strong> &mdash; six (sometimes seven) letters derived from the surname and given name.</li>
+        <li><strong>P</strong> &mdash; planet of birth: V / R / L / K / H / B / S.</li>
+        <li><strong>DDDDDD</strong> &mdash; compact birthdate in that planet's calendar.</li>
+      </ul>
+      <p>
+        Eleven canonical PKZs appear in the in-game Medical Database. The generator's
+        heuristic matches nine of them outright; the other three (Saskia Li, Nikolai
+        Nguyen and Siegfried Yi) don't follow the same rule, so a small lookup
+        table reproduces them directly.
+      </p>
+
+      <h2>Writing the date by planet</h2>
+      <p>
+        The <code>DDDDDD</code> part is the birthdate in the birth planet's own
+        calendar, written compact with every number padded to a fixed width. The
+        Convert tab shows it on each row.
+      </p>
+      <table class="pkz-table">
+        <thead>
+          <tr><th>Planet</th><th>Code</th><th>Skeleton</th><th>Date</th><th>Compact</th><th>Tail</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Vineta</td><td>V</td><td>YYMMDD</td><td>35/02/02</td><td>350202</td><td>V-350202</td></tr>
+          <tr><td>Rotfront</td><td>R</td><td>SSPPc</td><td>18.6a</td><td>1806a</td><td>R-1806a</td></tr>
+          <tr><td>Leng</td><td>L</td><td>YYPPC</td><td>59-21-D</td><td>5921D</td><td>L-5921D</td></tr>
+          <tr><td>Kitezh</td><td>K</td><td>YYMMDD</td><td>52/07/02</td><td>520702</td><td>K-520702</td></tr>
+          <tr><td>Heimat</td><td>H</td><td>YYPPC</td><td>59-21-3</td><td>59213</td><td>H-59213</td></tr>
+          <tr><td>Buyan</td><td>B</td><td>OOOBC</td><td>96-6.3</td><td>09663</td><td>B-09663</td></tr>
+          <tr><td>Svarog</td><td>S</td><td>SSSrSH</td><td>123-b.05</td><td>123b05</td><td>S-123b05</td></tr>
+        </tbody>
+      </table>
+      <p>
+        Cycle letters: Rotfront <code>a&ndash;d</code>, Leng and Heimat hex
+        <code>0&ndash;F</code>, Svarog <code>a&ndash;c</code>. A pre-epoch Rotfront
+        date takes a leading minus in parentheses, e.g. <code>R-(-0620a)</code>.
+      </p>
+
+      <h2>Bound hints</h2>
+      <p>
+        Most cross-calendar conversions produce a range of two possible dates because
+        the calendars don't tick in lockstep. The tool annotates each line with the
+        canonical value &mdash; the one that would appear on an in-game document &mdash;
+        per the conventions derived from the eleven canon PKZs.
+      </p>
+      <p>
+        <strong>Important:</strong> &ldquo;canon&rdquo; here means &ldquo;by our
+        derived convention.&rdquo; rose-engine never published a complete rule set;
+        for novel characters the value the tool labels as &ldquo;canon&rdquo; is the
+        best-fit answer, not an official one. Heimat shares Leng's canon format but has no dates of its own; Buyan and Svarog
+        have no in-game canon at all. The bound conventions for all three are
+        extrapolated by analogy with Leng and Kitezh.
+      </p>
+
+      <h2>Credits</h2>
+      <p>
+        Calendar math foundation by <strong>rlucine</strong>, from their
+        <em>"Timeline Deduction &amp; Date Conversion Algorithms"</em> on AO3.
+        Heimat / Kitezh / Buyan / Svarog calendar constructions, PKZ generator, Penrose
+        cycle verification, web port, and further refinements by <strong>merc</strong>.
+      </p>
+      <p>
+        This is an unofficial fan tool. SIGNALIS &copy; rose-engine.
+      </p>
+
+      <h2>Contact</h2>
+      <p>
+        Reach me on Discord at <strong>@theveiledseraph</strong> for bug reports,
+        feature requests, or general lore questions.
+      </p>
+    </section>
+
+    <!-- ============= CONVERT ============= -->
+    <section id="tab-convert" class="tab-content" role="tabpanel">
+      <h2>Calendar Conversion</h2>
+      <p class="help">
+        Enter a date in any supported calendar. Formats:
+        Vineta <code>YY/MM/DD</code> ·
+        Rotfront <code>S.Pc</code> (e.g. <code>18.6a</code>) ·
+        Leng <code>YY-PP-C</code> ·
+        Heimat <code>h:YY-PP-C</code> ·
+        Kitezh <code>k:YY/MM/DD</code> ·
+        Buyan <code>OO-B.C</code> ·
+        Svarog <code>s:SD-r.SH</code> ·
+        Penrose <code>3000</code>.
+      </p>
+      <p class="help">
+        Each row also shows its <strong>PKZ segment</strong> &mdash; the planet code
+        and compact date that go after the name in a PKZ, e.g. <code>L-5921D</code>.
+      </p>
+      <label for="conv-input">Date</label>
+      <input type="text" id="conv-input" placeholder="84/12/20" autocomplete="off">
+
+      <div class="tab-toolbar">
+        <label><input type="checkbox" id="conv-hints" checked> Bound hints</label>
+      </div>
+
+      <div class="button-row">
+        <button id="conv-go">Convert</button>
+        <button id="conv-today">Use today's server date</button>
+        <button id="conv-clear">Clear</button>
+      </div>
+
+      <div class="output-panel" id="conv-out" aria-live="polite"></div>
+    </section>
+
+    <!-- ============= AGE ============= -->
+    <section id="tab-age" class="tab-content" role="tabpanel">
+      <h2>Age Calculator</h2>
+      <p class="help">
+        Compute the span between two dates in Vineta years/months/days. Any format
+        works for either field — the older one auto-sorts to the &ldquo;from&rdquo; slot.
+      </p>
+      <div class="row">
+        <div>
+          <label for="age-from">From (e.g. birth date)</label>
+          <input type="text" id="age-from" placeholder="59/12/12">
+        </div>
+        <div>
+          <label for="age-to">To (defaults to today's server date)</label>
+          <input type="text" id="age-to" placeholder="78/05/18 or 'today'">
+        </div>
+      </div>
+      <div class="button-row">
+        <button id="age-go">Calculate</button>
+        <button id="age-today">Use today's server date</button>
+      </div>
+      <div class="output-panel" id="age-out" aria-live="polite"></div>
+    </section>
+
+    <!-- ============= ARITH ============= -->
+    <section id="tab-arith" class="tab-content" role="tabpanel">
+      <h2>Date Arithmetic</h2>
+      <p class="help">
+        Add or subtract a quantity from any date. Syntax:
+        <code>&lt;date&gt; + N&lt;unit&gt;</code> or
+        <code>&lt;date&gt; - N&lt;unit&gt;</code>.
+        Units: <code>d</code> (days), <code>w</code> (weeks), <code>m</code> (months), <code>y</code> (years).
+        Input is converted to Vineta first; result is shown in every calendar.
+      </p>
+      <label for="arith-input">Expression</label>
+      <input type="text" id="arith-input" placeholder="84/12/20 + 30d" autocomplete="off">
+
+      <div class="tab-toolbar">
+        <label><input type="checkbox" id="arith-hints" checked> Bound hints</label>
+      </div>
+
+      <div class="button-row">
+        <button id="arith-go">Compute</button>
+        <button id="arith-clear">Clear</button>
+      </div>
+
+      <div class="output-panel" id="arith-out" aria-live="polite"></div>
+    </section>
+
+    <!-- ============= PKZ GEN ============= -->
+    <section id="tab-pkz-gen" class="tab-content" role="tabpanel">
+      <h2>PKZ Generator</h2>
+      <p class="help">
+        Generate a Signalis-style Personenkennzahl. The tool proposes 2–4 LNMFNM
+        alternatives; pick one or supply your own override. Date is always entered as a
+        Vinetan birthdate <code>YY/MM/DD</code> and converted to the target planet&rsquo;s calendar.
+      </p>
+      <label for="pkz-name">Name (First Last)</label>
+      <input type="text" id="pkz-name" placeholder="Mattias Zhang">
+
+      <div class="row">
+        <div>
+          <label for="pkz-planet">Planet</label>
+          <select id="pkz-planet">
+            <option value="V">V — Vineta (Earth)</option>
+            <option value="R">R — Rotfront (Europa)</option>
+            <option value="L">L — Leng (Eris)</option>
+            <option value="K">K — Kitezh (Mars)</option>
+            <option value="H">H — Heimat (Titan)</option>
+            <option value="B">B — Buyan (Venus)</option>
+            <option value="S">S — Svarog (Mercury)</option>
+          </select>
+        </div>
+        <div>
+          <label for="pkz-date">Vinetan birthdate (YY/MM/DD)</label>
+          <input type="text" id="pkz-date" placeholder="78/05/18">
+        </div>
+      </div>
+
+      <div class="button-row">
+        <button id="pkz-propose">Propose</button>
+        <button id="pkz-clear">Clear</button>
+      </div>
+
+      <div id="pkz-alts-wrap" class="output-panel" aria-live="polite"></div>
+
+      <label for="pkz-override">LNMFNM override (optional)</label>
+      <input type="text" id="pkz-override" placeholder="6-7 letters" maxlength="8">
+
+      <div class="button-row">
+        <button id="pkz-build">Build PKZ</button>
+      </div>
+
+      <div class="output-panel" id="pkz-result" aria-live="polite"></div>
+    </section>
+
+    <div class="window-footer">
+      <div class="credit">
+        Calendar math foundation by <strong>rlucine</strong>
+        ("Timeline Deduction &amp; Date Conversion Algorithms").
+        <br>
+        Web port, PKZ generator, Heimat / Kitezh / Buyan / Svarog calendar
+        constructions, and further refinements by <strong>merc</strong>.
+        <br>
+        Contact: Discord <strong>@theveiledseraph</strong>
+      </div>
+    </div>
+  </div>
+
+  <script src="calendar.js"></script>
+  <script src="pkz.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
